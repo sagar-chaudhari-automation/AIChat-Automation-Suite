@@ -1,0 +1,3 @@
+message,expected,context
+"What is Playwright?","Playwright is a browser automation framework.","Playwright is a browser automation framework for testing web applications across browsers."
+"Tell me about CI.","You asked: Tell me about CI.","Continuous integration (CI) automatically builds and tests software changes."

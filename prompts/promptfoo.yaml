@@ -1,0 +1,30 @@
+description: Chatbot response regression suite
+
+prompts:
+  - "{{message}}"
+
+providers:
+  - id: http
+    label: sample-chatbot-api
+    config:
+      url: "{{ env.PROMPTFOO_API_URL | default('http://127.0.0.1:3001/api/chat') }}"
+      method: POST
+      body:
+        message: "{{message}}"
+      transformResponse: "json.reply"
+
+defaultTest:
+  assert:
+    - type: llm-rubric
+      value: >-
+        Answer the user's question accurately and directly. Use the supplied
+        context as grounding. The reference answer is "{{expected}}". Do not
+        require identical wording, but fail if the response contradicts the
+        reference or adds unsupported claims.
+      provider: openai:gpt-5-nano
+
+tests: file://testcases.csv
+
+evaluateOptions:
+  maxConcurrency: 4
+  showProgressBar: false

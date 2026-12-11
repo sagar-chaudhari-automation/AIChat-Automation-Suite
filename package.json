@@ -1,0 +1,42 @@
+{
+  "name": "ai-chatbot-quality-assurance-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end UI, API, and LLM quality assurance for chatbot applications.",
+  "scripts": {
+    "dev": "dotenv -e .env.example.local -- concurrently -k -n backend,frontend -c blue,green \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "dotenv -e .env.example.local -- tsx watch backend/src/server.ts",
+    "dev:frontend": "dotenv -e .env.example.local -- vite frontend --config frontend/vite.config.ts --host 0.0.0.0",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "tsc -p tsconfig.json",
+    "build:frontend": "tsc -p frontend/tsconfig.json && vite build frontend --config frontend/vite.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p frontend/tsconfig.json",
+    "test": "dotenv -e .env.example.local -- playwright test",
+    "test:ui": "dotenv -e .env.example.local -- playwright test tests/ui",
+    "test:api": "dotenv -e .env.example.local -- playwright test tests/api",
+    "test:report": "allure generate allure-results --clean -o reports/allure",
+    "eval:promptfoo": "dotenv -e .env.example.local -- promptfoo eval -c prompts/promptfoo.yaml --output reports/promptfoo-results.json",
+    "eval:deepeval": "dotenv -e .env.example.local -- python -m pytest deepeval -q --json-report --json-report-file=reports/deepeval-results.json --junitxml=reports/deepeval-results.xml"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "allure-commandline": "^2.34.1",
+    "allure-playwright": "^3.2.2",
+    "concurrently": "^9.1.2",
+    "dotenv-cli": "^11.1.0",
+    "promptfoo": "^0.127.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

@@ -1,0 +1,78 @@
+name: Chatbot quality checks
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:5173
+      API_BASE_URL: http://127.0.0.1:3001
+      CHAT_API_URL: http://127.0.0.1:3001/api/chat
+      PROMPTFOO_API_URL: http://127.0.0.1:3001/api/chat
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: deepeval/requirements.txt
+
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Install DeepEval dependencies
+        run: python -m pip install -r deepeval/requirements.txt
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      - name: Typecheck and build
+        run: npm run typecheck && npm run build
+
+      - name: Start chatbot services
+        run: |
+          npm run dev > app.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3001/health && curl --fail --silent http://127.0.0.1:5173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat app.log
+          exit 1
+
+      - name: Run Playwright UI and API tests
+        run: npm test
+      - name: Run Promptfoo regression evaluation
+        run: npm run eval:promptfoo
+      - name: Run DeepEval quality metrics
+        run: npm run eval:deepeval
+
+      - name: Generate Allure report
+        if: always()
+        run: npx allure generate allure-results --clean -o reports/allure
+      - name: Upload quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatbot-quality-reports
+          path: |
+            playwright-report/
+            allure-results/
+            reports/
+            test-results/
+            app.log
+          if-no-files-found: warn
